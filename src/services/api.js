@@ -31,7 +31,7 @@ async function requestJson(path, options = {}) {
   const fullUrl = isCrossOrigin ? `${baseUrl}${path}` : path;
 
   const headers = {
-    'Content-Type': 'application/json',
+    ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
     ...(options.headers || {})
   };
 
@@ -49,6 +49,11 @@ async function requestJson(path, options = {}) {
   const nextToken = response.headers.get('x-verdant-device-token');
   if (nextToken) {
     saveStoredDeviceToken(nextToken);
+  }
+
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error(`Unexpected response from API (${response.status})`);
   }
 
   const payload = await response.json().catch(() => ({}));

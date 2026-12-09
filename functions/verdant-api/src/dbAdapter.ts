@@ -24,92 +24,172 @@ export interface DocStore {
   delete(collection: string, id: string): Promise<void>;
 }
 
+function generateAppwriteId(): string {
+  const now = Date.now();
+  const sec = Math.floor(now / 1000).toString(16);
+  const msec = (now % 1000).toString(16).padStart(5, '0');
+  const bytes = new Uint8Array(4);
+  crypto.getRandomValues(bytes);
+  const rand = Array.from(bytes, (b) => b.toString(16).padStart(2, '0'))
+    .join('')
+    .slice(0, 7);
+  return `${sec}${msec}${rand}`;
+}
+
+function stripSystemFields(data: Record<string, unknown>): Record<string, unknown> {
+  const clean: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(data || {})) {
+    if (!k.startsWith('$') && v !== undefined) {
+      clean[k] = v;
+    }
+  }
+  return clean;
+}
+
+export function buildTablesDbQueries(opts: ListOptions = {}): string[] {
+  const queries: string[] = [];
+  for (const f of opts.filters || []) {
+    if (f.op === 'eq') {
+      queries.push(JSON.stringify({ method: 'equal', attribute: f.field, values: [f.value] }));
+    } else if (f.op === 'in') {
+      const values = Array.isArray(f.value) ? f.value : [f.value];
+      if (values.length > 0) {
+        queries.push(JSON.stringify({ method: 'equal', attribute: f.field, values }));
+      }
+    } else if (f.op === 'gte') {
+      queries.push(JSON.stringify({ method: 'greaterThanEqual', attribute: f.field, values: [f.value] }));
+    } else if (f.op === 'lte') {
+      queries.push(JSON.stringify({ method: 'lessThanEqual', attribute: f.field, values: [f.value] }));
+    }
+  }
+  if (opts.orderDesc) {
+    queries.push(JSON.stringify({ method: 'orderDesc', attribute: opts.orderDesc }));
+  }
+  if (opts.orderAsc) {
+    queries.push(JSON.stringify({ method: 'orderAsc', attribute: opts.orderAsc }));
+  }
+  queries.push(JSON.stringify({ method: 'limit', values: [opts.limit ?? 100] }));
+  return queries;
+}
+
 /**
- * Production Appwrite Databases adapter using the official node-appwrite SDK.
+ * Production Appwrite TablesDB REST adapter (Appwrite Cloud 2.x+).
+ * Uses native fetch with zero external npm dependencies for fast, reliable Bun 1.1 execution.
  */
 export async function createAppwriteDocStore({
   endpoint,
   projectId,
   apiKey,
-  databaseId
+  databaseId,
+  fetchImpl = fetch
 }: {
   endpoint: string;
   projectId: string;
   apiKey: string;
   databaseId: string;
+  fetchImpl?: typeof fetch;
 }): Promise<DocStore> {
-  const sdk = await import('node-appwrite');
-  const client = new sdk.Client()
-    .setEndpoint(endpoint)
-    .setProject(projectId)
-    .setKey(apiKey);
-  const databases = new sdk.Databases(client);
-  const Query = sdk.Query;
-  const ID = sdk.ID;
-
-  const buildQueries = (opts: ListOptions = {}): string[] => {
-    const queries: string[] = [];
-    for (const f of opts.filters || []) {
-      if (f.op === 'eq') {
-        queries.push(Query.equal(f.field, f.value as string | number | boolean));
-      } else if (f.op === 'in') {
-        const values = Array.isArray(f.value) ? f.value : [f.value];
-        if (values.length > 0) {
-          queries.push(Query.equal(f.field, values as string[]));
-        }
-      } else if (f.op === 'gte') {
-        queries.push(Query.greaterThanEqual(f.field, f.value as string | number));
-      } else if (f.op === 'lte') {
-        queries.push(Query.lessThanEqual(f.field, f.value as string | number));
-      }
-    }
-    if (opts.orderDesc) queries.push(Query.orderDesc(opts.orderDesc));
-    if (opts.orderAsc) queries.push(Query.orderAsc(opts.orderAsc));
-    queries.push(Query.limit(opts.limit ?? 100));
-    return queries;
+  const base = endpoint.replace(/\/+$/, '');
+  const dbSegment = encodeURIComponent(databaseId);
+  const authHeaders: Record<string, string> = {
+    Accept: 'application/json',
+    'X-Appwrite-Project': projectId,
+    'X-Appwrite-Key': apiKey
   };
 
-  return {
-    async get(collection, id) {
+  async function apiFetch(
+    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+    path: string,
+    body?: Record<string, unknown>,
+    queryList?: string[]
+  ): Promise<{ status: number; data: Record<string, unknown> | null }> {
+    const url = new URL(`${base}${path}`);
+    if (queryList && queryList.length > 0) {
+      queryList.forEach((q, idx) => {
+        url.searchParams.append(`queries[${idx}]`, q);
+      });
+    }
+
+    const headers: Record<string, string> = { ...authHeaders };
+    const init: RequestInit = { method, headers };
+    if (body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(body);
+    }
+
+    const res = await fetchImpl(url.toString(), init);
+    if (res.status === 204) {
+      return { status: 204, data: null };
+    }
+
+    const text = await res.text();
+    let parsed: Record<string, unknown> | null = null;
+    if (text) {
       try {
-        const doc = await databases.getDocument(databaseId, collection, id);
-        return doc as unknown as DocRecord;
-      } catch (err: unknown) {
-        const code = (err as { code?: number })?.code;
-        if (code === 404) return null;
-        throw err;
+        parsed = JSON.parse(text) as Record<string, unknown>;
+      } catch {
+        parsed = { message: text };
       }
+    }
+
+    if (!res.ok) {
+      if (res.status === 404) {
+        return { status: 404, data: parsed };
+      }
+      const msg =
+        (parsed && typeof parsed.message === 'string' && parsed.message) ||
+        `Appwrite TablesDB ${method} ${path} failed (${res.status})`;
+      throw new Error(msg);
+    }
+
+    return { status: res.status, data: parsed };
+  }
+
+  return {
+    async get(table, id) {
+      const tableSeg = encodeURIComponent(table);
+      const rowSeg = encodeURIComponent(id);
+      const res = await apiFetch('GET', `/tablesdb/${dbSegment}/tables/${tableSeg}/rows/${rowSeg}`);
+      if (res.status === 404 || !res.data) return null;
+      return res.data as DocRecord;
     },
 
-    async list(collection, opts = {}) {
+    async list(table, opts = {}) {
       for (const f of opts.filters || []) {
         if (f.op === 'in' && Array.isArray(f.value) && f.value.length === 0) {
           return [];
         }
       }
-      const res = await databases.listDocuments(databaseId, collection, buildQueries(opts));
-      return (res.documents || []) as unknown as DocRecord[];
+      const tableSeg = encodeURIComponent(table);
+      const queries = buildTablesDbQueries(opts);
+      const res = await apiFetch('GET', `/tablesdb/${dbSegment}/tables/${tableSeg}/rows`, undefined, queries);
+      const rows = (res.data?.rows as DocRecord[] | undefined) || [];
+      return rows;
     },
 
-    async create(collection, id, data) {
-      const docId = id || ID.unique();
-      const doc = await databases.createDocument(databaseId, collection, docId, data);
-      return doc as unknown as DocRecord;
+    async create(table, id, data) {
+      const tableSeg = encodeURIComponent(table);
+      const rowId = id || generateAppwriteId();
+      const res = await apiFetch('POST', `/tablesdb/${dbSegment}/tables/${tableSeg}/rows`, {
+        rowId,
+        data: stripSystemFields(data)
+      });
+      return (res.data || { $id: rowId, ...stripSystemFields(data) }) as DocRecord;
     },
 
-    async update(collection, id, data) {
-      const doc = await databases.updateDocument(databaseId, collection, id, data);
-      return doc as unknown as DocRecord;
+    async update(table, id, data) {
+      const tableSeg = encodeURIComponent(table);
+      const rowSeg = encodeURIComponent(id);
+      const res = await apiFetch('PATCH', `/tablesdb/${dbSegment}/tables/${tableSeg}/rows/${rowSeg}`, {
+        data: stripSystemFields(data)
+      });
+      return (res.data || { $id: id, ...stripSystemFields(data) }) as DocRecord;
     },
 
-    async delete(collection, id) {
-      try {
-        await databases.deleteDocument(databaseId, collection, id);
-      } catch (err: unknown) {
-        const code = (err as { code?: number })?.code;
-        if (code === 404) return;
-        throw err;
-      }
+    async delete(table, id) {
+      const tableSeg = encodeURIComponent(table);
+      const rowSeg = encodeURIComponent(id);
+      await apiFetch('DELETE', `/tablesdb/${dbSegment}/tables/${tableSeg}/rows/${rowSeg}`);
     }
   };
 }
@@ -158,7 +238,7 @@ export function createMemoryDocStore(): DocStore {
     async create(collection, id, data) {
       const table = getTable(collection);
       const docId = id || `doc_${seq++}_${Math.random().toString(36).slice(2, 8)}`;
-      const record: DocRecord = { $id: docId, ...structuredClone(data) };
+      const record: DocRecord = { $id: docId, ...structuredClone(stripSystemFields(data)) };
       table.set(docId, record);
       return structuredClone(record);
     },
@@ -167,7 +247,7 @@ export function createMemoryDocStore(): DocStore {
       const table = getTable(collection);
       const existing = table.get(id);
       if (!existing) throw new Error(`Document ${collection}/${id} not found`);
-      const next: DocRecord = { ...existing, ...structuredClone(data), $id: id };
+      const next: DocRecord = { ...existing, ...structuredClone(stripSystemFields(data)), $id: id };
       table.set(id, next);
       return structuredClone(next);
     },

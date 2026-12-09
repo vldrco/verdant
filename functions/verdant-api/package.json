@@ -4,7 +4,5 @@
   "private": true,
   "type": "module",
   "main": "src/main.ts",
-  "dependencies": {
-    "node-appwrite": "^17.2.0"
-  }
+  "dependencies": {}
 }

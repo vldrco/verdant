@@ -7,7 +7,11 @@ import { join } from 'node:path';
  */
 const ROOT = join(import.meta.dir, '..');
 const DIST = join(ROOT, 'dist');
-const API_URL = (process.env.VERDANT_API_URL || '').trim().replace(/\/+$/, '');
+const rawApiUrl = (process.env.VERDANT_API_URL || '').trim().replace(/\/+$/, '');
+const API_URL =
+  !rawApiUrl || /^https?:\/\//i.test(rawApiUrl) || rawApiUrl.startsWith('/')
+    ? rawApiUrl
+    : `https://${rawApiUrl}`;
 
 rmSync(DIST, { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });

@@ -148,15 +148,41 @@ function summarizeOsrmSteps(
   }));
 }
 
-function buildCorsHeaders(reqHeaders: Record<string, string>, env: HandlerEnv): Record<string, string> {
-  const reqOrigin = getHeader(reqHeaders, 'origin');
-  const configuredOrigin = (env.allowedOrigin || env.siteUrl || '').trim().replace(/\/+$/, '');
-  const allowOrigin = configuredOrigin || reqOrigin || '*';
+function normalizeOriginUrl(raw: string): string {
+  const trimmed = String(raw || '').trim().replace(/\/+$/, '');
+  if (!trimmed || trimmed === '*') return trimmed;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+export function buildCorsHeaders(
+  reqHeaders: Record<string, string>,
+  env: HandlerEnv
+): Record<string, string> {
+  const reqOrigin = normalizeOriginUrl(getHeader(reqHeaders, 'origin'));
+  const rawConfigured = (env.allowedOrigin || env.siteUrl || '').trim();
+  const configuredList = rawConfigured
+    .split(',')
+    .map((entry) => normalizeOriginUrl(entry))
+    .filter(Boolean);
+
+  let allowOrigin = reqOrigin || '*';
+  if (configuredList.length > 0) {
+    if (configuredList.includes('*')) {
+      allowOrigin = '*';
+    } else if (reqOrigin && configuredList.includes(reqOrigin)) {
+      allowOrigin = reqOrigin;
+    } else {
+      allowOrigin = configuredList[0];
+    }
+  }
+
   const headers: Record<string, string> = {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, X-Verdant-Device-Token',
     'Access-Control-Expose-Headers': 'X-Verdant-Device-Token',
+    'Access-Control-Max-Age': '86400',
     'Cache-Control': 'no-store'
   };
   if (allowOrigin !== '*') {
@@ -354,7 +380,7 @@ export function createAppwriteHandler(store: DocStore, env: HandlerEnv = {}) {
       json({ error: message }, status, mintedToken);
 
     if (method === 'OPTIONS') {
-      return { status: 204, headers: cors, body: '', isJson: false };
+      return { status: 200, headers: cors, body: '', isJson: false };
     }
 
     if (pathname === '/' || pathname === '/health') {

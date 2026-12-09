@@ -8,5 +8,10 @@ export function getApiBaseUrl() {
     typeof window !== 'undefined' && typeof window.__VERDANT_API_URL__ === 'string'
       ? window.__VERDANT_API_URL__.trim()
       : '';
-  return raw.replace(/\/+$/, '');
+  if (!raw) return '';
+  const cleaned = raw.replace(/\/+$/, '');
+  if (/^https?:\/\//i.test(cleaned) || cleaned.startsWith('/')) {
+    return cleaned;
+  }
+  return `https://${cleaned}`;
 }

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { createMemoryDocStore } from '../functions/verdant-api/src/dbAdapter.ts';
-import { createAppwriteHandler } from '../functions/verdant-api/src/handler.ts';
+import {
+  buildTablesDbQueries,
+  createAppwriteDocStore,
+  createMemoryDocStore
+} from '../functions/verdant-api/src/dbAdapter.ts';
+import { buildCorsHeaders, createAppwriteHandler } from '../functions/verdant-api/src/handler.ts';
 
 /**
  * Simulates a cross-origin Appwrite Sites browser talking to the Appwrite Function
@@ -58,7 +62,7 @@ describe('Appwrite Bun Function (verdant-api) End-to-End', () => {
 
     // CORS preflight
     const preflight = await alice.call('OPTIONS', '/api/state');
-    expect(preflight.status).toBe(204);
+    expect(preflight.status).toBe(200);
     expect(preflight.headers['Access-Control-Allow-Origin']).toBe('https://verdant.appwrite.network');
     expect(preflight.headers['Access-Control-Expose-Headers']).toContain('X-Verdant-Device-Token');
 
@@ -198,5 +202,94 @@ describe('Appwrite Bun Function (verdant-api) End-to-End', () => {
     expect(transit.status).toBe(200);
     expect((transit.body as any).found).toBe(true);
     expect((transit.body as any).route.kicker).toBe('METRO + CP RAIL');
+  });
+
+  it('targets Appwrite TablesDB REST endpoints, strips system fields, and normalizes CORS origins', async () => {
+    const calls: Array<{ url: string; method: string; headers: Record<string, string>; body?: string }> = [];
+    const mockFetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input);
+      const method = (init?.method || 'GET').toUpperCase();
+      const headers = (init?.headers || {}) as Record<string, string>;
+      calls.push({ url, method, headers, body: init?.body ? String(init.body) : undefined });
+
+      if (method === 'GET' && url.includes('/rows/missing-id')) {
+        return new Response(JSON.stringify({ message: 'Row not found' }), {
+          status: 404,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
+      if (method === 'GET' && url.includes('/rows?')) {
+        return new Response(JSON.stringify({ total: 1, rows: [{ $id: 'u1', handle: 'valdir' }] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
+      if (method === 'POST') {
+        const parsed = JSON.parse(String(init?.body || '{}'));
+        return new Response(JSON.stringify({ $id: parsed.rowId, ...parsed.data }), {
+          status: 201,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
+      if (method === 'PATCH') {
+        const parsed = JSON.parse(String(init?.body || '{}'));
+        return new Response(JSON.stringify({ $id: 'u1', ...parsed.data }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
+      return new Response(null, { status: 204 });
+    }) as unknown as typeof fetch;
+
+    const db = await createAppwriteDocStore({
+      endpoint: 'https://fra.cloud.appwrite.io/v1/',
+      projectId: 'proj_123',
+      apiKey: 'key_abc',
+      databaseId: 'verdant',
+      fetchImpl: mockFetch
+    });
+
+    const missing = await db.get('users', 'missing-id');
+    expect(missing).toBeNull();
+
+    const rows = await db.list('users', {
+      filters: [{ field: 'handle', op: 'eq', value: 'valdir' }],
+      orderDesc: 'created_at',
+      limit: 5
+    });
+    expect(rows).toEqual([{ $id: 'u1', handle: 'valdir' }]);
+    const listCall = calls[1];
+    expect(listCall.url).toContain('https://fra.cloud.appwrite.io/v1/tablesdb/verdant/tables/users/rows?');
+    expect(listCall.headers['X-Appwrite-Project']).toBe('proj_123');
+    expect(listCall.headers['X-Appwrite-Key']).toBe('key_abc');
+    const queries = buildTablesDbQueries({
+      filters: [{ field: 'handle', op: 'eq', value: 'valdir' }],
+      orderDesc: 'created_at',
+      limit: 5
+    });
+    expect(JSON.parse(queries[0])).toEqual({ method: 'equal', attribute: 'handle', values: ['valdir'] });
+
+    // Create strips Appwrite $ system fields before sending data
+    await db.create('active_trips', 'u1', {
+      $id: 'old',
+      $createdAt: '2026-01-01',
+      $tableId: 'active_trips',
+      user_id: 'u1',
+      distance_km: 4.2
+    });
+    const postBody = JSON.parse(calls[2].body || '{}');
+    expect(calls[2].url).toBe('https://fra.cloud.appwrite.io/v1/tablesdb/verdant/tables/active_trips/rows');
+    expect(postBody).toEqual({
+      rowId: 'u1',
+      data: { user_id: 'u1', distance_km: 4.2 }
+    });
+
+    // Bare hostnames in ALLOWED_ORIGIN get normalized to https://
+    const cors = buildCorsHeaders(
+      { origin: 'https://verdant.appwrite.network' },
+      { allowedOrigin: 'verdant.appwrite.network/' }
+    );
+    expect(cors['Access-Control-Allow-Origin']).toBe('https://verdant.appwrite.network');
+    expect(cors['Access-Control-Max-Age']).toBe('86400');
   });
 });

@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * Idempotent one-command Appwrite Databases schema provisioner.
- * Reads appwrite.config.json and creates the "verdant" database, all 10 collections/tables,
- * every attribute, and every index via the Appwrite REST API.
+ * Idempotent one-command Appwrite TablesDB schema provisioner (Appwrite Cloud 2.x+).
+ * Reads appwrite.config.json and creates the "verdant" database, all 10 tables,
+ * every column, and every index via the Appwrite TablesDB REST API.
  *
  * Usage:
  *   APPWRITE_ENDPOINT=https://fra.cloud.appwrite.io/v1 \
@@ -51,13 +51,18 @@ const config = JSON.parse(readFileSync(join(import.meta.dir, '..', 'appwrite.con
   collections: CollectionDef[];
 };
 
+const baseHeaders = {
+  Accept: 'application/json',
+  'X-Appwrite-Project': projectId,
+  'X-Appwrite-Key': apiKey
+};
+
 async function appwritePost(path: string, body: Record<string, unknown>) {
   const res = await fetch(`${endpoint}${path}`, {
     method: 'POST',
     headers: {
-      'Content-Type': 'application/json',
-      'X-Appwrite-Project': projectId,
-      'X-Appwrite-Key': apiKey
+      ...baseHeaders,
+      'Content-Type': 'application/json'
     },
     body: JSON.stringify(body)
   });
@@ -69,17 +74,14 @@ async function appwritePost(path: string, body: Record<string, unknown>) {
   return { alreadyExists: false, data: await res.json() };
 }
 
-async function waitForAttributesReady(databaseId: string, collectionId: string) {
+async function waitForColumnsReady(databaseId: string, tableId: string) {
   for (let attempt = 0; attempt < 30; attempt += 1) {
-    const res = await fetch(`${endpoint}/databases/${databaseId}/collections/${collectionId}/attributes`, {
-      headers: {
-        'X-Appwrite-Project': projectId,
-        'X-Appwrite-Key': apiKey
-      }
+    const res = await fetch(`${endpoint}/tablesdb/${databaseId}/tables/${tableId}/columns`, {
+      headers: baseHeaders
     });
     if (res.ok) {
-      const json = (await res.json()) as { attributes?: Array<{ status: string }> };
-      const pending = (json.attributes || []).filter((a) => a.status !== 'available');
+      const json = (await res.json()) as { columns?: Array<{ status: string }> };
+      const pending = (json.columns || []).filter((c) => c.status !== 'available');
       if (pending.length === 0) return;
     }
     await Bun.sleep(600);
@@ -88,7 +90,7 @@ async function waitForAttributesReady(databaseId: string, collectionId: string) 
 
 async function main() {
   for (const dbDef of config.databases) {
-    const r = await appwritePost('/databases', {
+    const r = await appwritePost('/tablesdb', {
       databaseId: dbDef.$id,
       name: dbDef.name,
       enabled: true
@@ -96,63 +98,78 @@ async function main() {
     console.log(`Database "${dbDef.$id}": ${r.alreadyExists ? 'exists' : 'created'}`);
   }
 
-  for (const col of config.collections) {
-    const r = await appwritePost(`/databases/${col.databaseId}/collections`, {
-      collectionId: col.$id,
-      name: col.name,
+  for (const table of config.collections) {
+    const r = await appwritePost(`/tablesdb/${table.databaseId}/tables`, {
+      tableId: table.$id,
+      name: table.name,
       permissions: [],
-      documentSecurity: false,
+      rowSecurity: false,
       enabled: true
     });
-    console.log(`Collection "${col.$id}": ${r.alreadyExists ? 'exists' : 'created'}`);
+    console.log(`Table "${table.$id}": ${r.alreadyExists ? 'exists' : 'created'}`);
 
-    for (const attr of col.attributes) {
-      const base = `/databases/${col.databaseId}/collections/${col.$id}/attributes`;
-      const isRequired = Boolean(attr.required);
-      const defaultVal = isRequired ? null : (attr.default ?? null);
+    for (const col of table.attributes) {
+      const base = `/tablesdb/${table.databaseId}/tables/${table.$id}/columns`;
+      const isRequired = Boolean(col.required);
+      const hasDefault = !isRequired && col.default !== undefined && col.default !== null;
 
-      if (attr.type === 'string') {
-        await appwritePost(`${base}/string`, {
-          key: attr.key,
-          size: attr.size || 255,
-          required: isRequired,
-          default: defaultVal
-        });
-      } else if (attr.type === 'integer') {
-        await appwritePost(`${base}/integer`, {
-          key: attr.key,
-          required: isRequired,
-          default: defaultVal
-        });
-      } else if (attr.type === 'double') {
-        await appwritePost(`${base}/float`, {
-          key: attr.key,
-          required: isRequired,
-          default: defaultVal
-        });
-      } else if (attr.type === 'boolean') {
-        await appwritePost(`${base}/boolean`, {
-          key: attr.key,
-          required: isRequired,
-          default: defaultVal
-        });
+      if (col.type === 'string') {
+        const size = col.size || 255;
+        if (size > 255) {
+          // Use mediumtext for large JSON payloads (origin_json, destination_json, mode_json)
+          const payload: Record<string, unknown> = {
+            key: col.key,
+            required: isRequired
+          };
+          if (hasDefault) payload.default = col.default;
+          await appwritePost(`${base}/mediumtext`, payload);
+        } else {
+          const payload: Record<string, unknown> = {
+            key: col.key,
+            size,
+            required: isRequired
+          };
+          if (hasDefault) payload.default = col.default;
+          await appwritePost(`${base}/varchar`, payload);
+        }
+      } else if (col.type === 'integer') {
+        const payload: Record<string, unknown> = {
+          key: col.key,
+          required: isRequired
+        };
+        if (hasDefault) payload.default = col.default;
+        await appwritePost(`${base}/integer`, payload);
+      } else if (col.type === 'double') {
+        const payload: Record<string, unknown> = {
+          key: col.key,
+          required: isRequired
+        };
+        if (hasDefault) payload.default = col.default;
+        await appwritePost(`${base}/float`, payload);
+      } else if (col.type === 'boolean') {
+        const payload: Record<string, unknown> = {
+          key: col.key,
+          required: isRequired
+        };
+        if (hasDefault) payload.default = col.default;
+        await appwritePost(`${base}/boolean`, payload);
       }
     }
 
-    if (col.indexes.length > 0) {
-      await waitForAttributesReady(col.databaseId, col.$id);
-      for (const idx of col.indexes) {
-        await appwritePost(`/databases/${col.databaseId}/collections/${col.$id}/indexes`, {
+    if (table.indexes.length > 0) {
+      await waitForColumnsReady(table.databaseId, table.$id);
+      for (const idx of table.indexes) {
+        await appwritePost(`/tablesdb/${table.databaseId}/tables/${table.$id}/indexes`, {
           key: idx.key,
           type: idx.type,
-          attributes: idx.attributes
+          columns: idx.attributes
         });
       }
     }
-    console.log(`  Ready (${col.attributes.length} attributes, ${col.indexes.length} indexes)`);
+    console.log(`  Ready (${table.attributes.length} columns, ${table.indexes.length} indexes)`);
   }
 
-  console.log('\nAppwrite database setup complete!');
+  console.log('\nAppwrite TablesDB setup complete!');
 }
 
 void main().catch((err) => {
