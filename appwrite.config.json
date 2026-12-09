@@ -1,0 +1,251 @@
+{
+  "projectId": "REPLACE_WITH_YOUR_APPWRITE_PROJECT_ID",
+  "projectName": "Verdant",
+  "endpoint": "https://fra.cloud.appwrite.io/v1",
+  "databases": [
+    {
+      "$id": "verdant",
+      "name": "Verdant",
+      "enabled": true
+    }
+  ],
+  "collections": [
+    {
+      "$id": "users",
+      "databaseId": "verdant",
+      "name": "Users",
+      "documentSecurity": false,
+      "enabled": true,
+      "attributes": [
+        { "key": "name", "type": "string", "size": 64, "required": true },
+        { "key": "handle", "type": "string", "size": 32, "required": true },
+        { "key": "is_discoverable", "type": "boolean", "required": false, "default": true },
+        { "key": "is_anonymous", "type": "boolean", "required": false, "default": true },
+        { "key": "email", "type": "string", "size": 255, "required": false },
+        { "key": "wallet_points", "type": "integer", "required": false, "default": 50 },
+        { "key": "goal_target_points", "type": "integer", "required": false, "default": 500 },
+        { "key": "onboarding_completed", "type": "boolean", "required": false, "default": false },
+        { "key": "created_at", "type": "string", "size": 40, "required": true },
+        { "key": "updated_at", "type": "string", "size": 40, "required": true }
+      ],
+      "indexes": [
+        { "key": "idx_users_handle", "type": "unique", "attributes": ["handle"] },
+        { "key": "idx_users_email", "type": "unique", "attributes": ["email"] }
+      ]
+    },
+    {
+      "$id": "sessions",
+      "databaseId": "verdant",
+      "name": "Sessions",
+      "documentSecurity": false,
+      "enabled": true,
+      "attributes": [
+        { "key": "token_hash", "type": "string", "size": 64, "required": true },
+        { "key": "user_id", "type": "string", "size": 40, "required": true },
+        { "key": "device_label", "type": "string", "size": 64, "required": false },
+        { "key": "created_at", "type": "string", "size": 40, "required": true },
+        { "key": "last_seen_at", "type": "string", "size": 40, "required": true },
+        { "key": "expires_at", "type": "string", "size": 40, "required": true }
+      ],
+      "indexes": [
+        { "key": "idx_sessions_token", "type": "unique", "attributes": ["token_hash"] },
+        { "key": "idx_sessions_user", "type": "key", "attributes": ["user_id"] }
+      ]
+    },
+    {
+      "$id": "email_verifications",
+      "databaseId": "verdant",
+      "name": "Email Verifications",
+      "documentSecurity": false,
+      "enabled": true,
+      "attributes": [
+        { "key": "token_hash", "type": "string", "size": 64, "required": true },
+        { "key": "code", "type": "string", "size": 12, "required": true },
+        { "key": "user_id", "type": "string", "size": 40, "required": true },
+        { "key": "email", "type": "string", "size": 255, "required": true },
+        { "key": "expires_at", "type": "string", "size": 40, "required": true },
+        { "key": "consumed_at", "type": "string", "size": 40, "required": false },
+        { "key": "created_at", "type": "string", "size": 40, "required": true }
+      ],
+      "indexes": [
+        { "key": "idx_verif_token", "type": "unique", "attributes": ["token_hash"] },
+        { "key": "idx_verif_email_code", "type": "key", "attributes": ["email", "code"] },
+        { "key": "idx_verif_user", "type": "key", "attributes": ["user_id"] }
+      ]
+    },
+    {
+      "$id": "trips",
+      "databaseId": "verdant",
+      "name": "Trips",
+      "documentSecurity": false,
+      "enabled": true,
+      "attributes": [
+        { "key": "user_id", "type": "string", "size": 40, "required": true },
+        { "key": "origin_id", "type": "string", "size": 128, "required": true },
+        { "key": "origin_name", "type": "string", "size": 128, "required": true },
+        { "key": "destination_id", "type": "string", "size": 128, "required": true },
+        { "key": "destination_name", "type": "string", "size": 128, "required": true },
+        { "key": "mode", "type": "string", "size": 32, "required": true },
+        { "key": "distance_km", "type": "double", "required": true },
+        { "key": "duration_min", "type": "integer", "required": true },
+        { "key": "cost_eur", "type": "double", "required": true },
+        { "key": "co2_kg", "type": "double", "required": true },
+        { "key": "co2_saved_kg", "type": "double", "required": true },
+        { "key": "points_earned", "type": "integer", "required": true },
+        { "key": "feedback", "type": "string", "size": 20, "required": false },
+        { "key": "started_via", "type": "string", "size": 16, "required": false, "default": "app" },
+        { "key": "created_at", "type": "string", "size": 40, "required": true }
+      ],
+      "indexes": [
+        { "key": "idx_trips_user_created", "type": "key", "attributes": ["user_id", "created_at"] }
+      ]
+    },
+    {
+      "$id": "active_trips",
+      "databaseId": "verdant",
+      "name": "Active Trips",
+      "documentSecurity": false,
+      "enabled": true,
+      "attributes": [
+        { "key": "user_id", "type": "string", "size": 40, "required": true },
+        { "key": "origin_json", "type": "string", "size": 4096, "required": true },
+        { "key": "destination_json", "type": "string", "size": 4096, "required": true },
+        { "key": "mode_json", "type": "string", "size": 65535, "required": true },
+        { "key": "distance_km", "type": "double", "required": true },
+        { "key": "started_via", "type": "string", "size": 16, "required": false, "default": "app" },
+        { "key": "started_at", "type": "string", "size": 40, "required": true },
+        { "key": "progress_fraction", "type": "double", "required": false, "default": 0.05 },
+        { "key": "last_lat", "type": "double", "required": false },
+        { "key": "last_lng", "type": "double", "required": false }
+      ],
+      "indexes": []
+    },
+    {
+      "$id": "points_ledger",
+      "databaseId": "verdant",
+      "name": "Points Ledger",
+      "documentSecurity": false,
+      "enabled": true,
+      "attributes": [
+        { "key": "user_id", "type": "string", "size": 40, "required": true },
+        { "key": "delta", "type": "integer", "required": true },
+        { "key": "balance_after", "type": "integer", "required": true },
+        { "key": "kind", "type": "string", "size": 32, "required": true },
+        { "key": "description", "type": "string", "size": 255, "required": true },
+        { "key": "trip_id", "type": "string", "size": 40, "required": false },
+        { "key": "created_at", "type": "string", "size": 40, "required": true }
+      ],
+      "indexes": [
+        { "key": "idx_ledger_user_created", "type": "key", "attributes": ["user_id", "created_at"] }
+      ]
+    },
+    {
+      "$id": "redemptions",
+      "databaseId": "verdant",
+      "name": "Redemptions",
+      "documentSecurity": false,
+      "enabled": true,
+      "attributes": [
+        { "key": "user_id", "type": "string", "size": 40, "required": true },
+        { "key": "reward_id", "type": "string", "size": 64, "required": true },
+        { "key": "reward_title", "type": "string", "size": 128, "required": true },
+        { "key": "points_spent", "type": "integer", "required": true },
+        { "key": "voucher_code", "type": "string", "size": 64, "required": true },
+        { "key": "status", "type": "string", "size": 24, "required": false, "default": "active" },
+        { "key": "redeemed_at", "type": "string", "size": 40, "required": true },
+        { "key": "used_at", "type": "string", "size": 40, "required": false }
+      ],
+      "indexes": [
+        { "key": "idx_redemptions_user", "type": "key", "attributes": ["user_id", "redeemed_at"] }
+      ]
+    },
+    {
+      "$id": "challenges",
+      "databaseId": "verdant",
+      "name": "Challenges",
+      "documentSecurity": false,
+      "enabled": true,
+      "attributes": [
+        { "key": "title", "type": "string", "size": 128, "required": true },
+        { "key": "subtitle", "type": "string", "size": 255, "required": true },
+        { "key": "mode_filter", "type": "string", "size": 32, "required": true },
+        { "key": "qualifying_label", "type": "string", "size": 128, "required": true },
+        { "key": "unit_label", "type": "string", "size": 64, "required": true },
+        { "key": "target_trips", "type": "integer", "required": true },
+        { "key": "bonus_points", "type": "integer", "required": true },
+        { "key": "is_featured", "type": "boolean", "required": false, "default": false },
+        { "key": "sort_order", "type": "integer", "required": false, "default": 0 }
+      ],
+      "indexes": [
+        { "key": "idx_challenges_sort", "type": "key", "attributes": ["sort_order"] }
+      ]
+    },
+    {
+      "$id": "user_challenges",
+      "databaseId": "verdant",
+      "name": "User Challenges",
+      "documentSecurity": false,
+      "enabled": true,
+      "attributes": [
+        { "key": "user_id", "type": "string", "size": 40, "required": true },
+        { "key": "challenge_id", "type": "string", "size": 64, "required": true },
+        { "key": "week_key", "type": "string", "size": 16, "required": true },
+        { "key": "joined", "type": "boolean", "required": false, "default": false },
+        { "key": "user_trips", "type": "integer", "required": false, "default": 0 },
+        { "key": "completed_at", "type": "string", "size": 40, "required": false },
+        { "key": "bonus_awarded", "type": "boolean", "required": false, "default": false }
+      ],
+      "indexes": [
+        { "key": "idx_uc_user_week", "type": "key", "attributes": ["user_id", "week_key"] },
+        { "key": "idx_uc_week", "type": "key", "attributes": ["week_key"] }
+      ]
+    },
+    {
+      "$id": "friendships",
+      "databaseId": "verdant",
+      "name": "Friendships",
+      "documentSecurity": false,
+      "enabled": true,
+      "attributes": [
+        { "key": "requester_id", "type": "string", "size": 40, "required": true },
+        { "key": "addressee_id", "type": "string", "size": 40, "required": true },
+        { "key": "pair_key", "type": "string", "size": 96, "required": true },
+        { "key": "status", "type": "string", "size": 20, "required": true },
+        { "key": "created_at", "type": "string", "size": 40, "required": true },
+        { "key": "responded_at", "type": "string", "size": 40, "required": false }
+      ],
+      "indexes": [
+        { "key": "idx_friendships_pair", "type": "unique", "attributes": ["pair_key"] },
+        { "key": "idx_friendships_req", "type": "key", "attributes": ["requester_id"] },
+        { "key": "idx_friendships_add", "type": "key", "attributes": ["addressee_id"] }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "$id": "verdant-api",
+      "name": "Verdant API",
+      "runtime": "bun-1.1",
+      "execute": ["any"],
+      "enabled": true,
+      "logging": true,
+      "entrypoint": "src/main.ts",
+      "commands": "bun install",
+      "timeout": 15,
+      "path": "functions/verdant-api"
+    }
+  ],
+  "sites": [
+    {
+      "$id": "verdant-web",
+      "name": "Verdant",
+      "framework": "other",
+      "adapter": "static",
+      "buildRuntime": "bun-1.1",
+      "buildCommand": "bun run build:site",
+      "outputDirectory": "dist",
+      "fallbackFile": "index.html",
+      "path": "."
+    }
+  ]
+}

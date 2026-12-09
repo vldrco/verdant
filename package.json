@@ -1,0 +1,14 @@
+{
+  "name": "verdant-mobile-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --hot server.ts",
+    "start": "bun server.ts",
+    "test": "bun test",
+    "build:site": "bun scripts/buildSite.ts",
+    "sync:appwrite": "bun scripts/syncAppwriteFunction.ts",
+    "appwrite:setup": "bun scripts/setupAppwriteDb.ts"
+  }
+}

@@ -1,0 +1,167 @@
+/* ==========================================================================
+   Verdant: Interactive Spotlight App Tour
+   ========================================================================== */
+
+.tour-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 650;
+  overflow: hidden;
+  animation: fade-in 0.2s ease-out;
+}
+
+.tour-overlay--centered {
+  background-color: rgba(24, 63, 50, 0.56);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.tour-spotlight-ring {
+  position: absolute;
+  border: 2px solid var(--color-accent-lime);
+  box-shadow: 0 0 0 9999px rgba(24, 63, 50, 0.58), 0 0 24px rgba(218, 244, 119, 0.35);
+  pointer-events: none;
+  transition: top 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    left 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.24s ease;
+}
+
+.tour-card {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  padding: 18px 18px 16px;
+  border-radius: 22px;
+  background-color: var(--color-bg-canvas);
+  border: 1px solid rgba(24, 63, 50, 0.1);
+  box-shadow: 0 20px 44px rgba(24, 63, 50, 0.32);
+  animation: sheet-pop-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 2;
+}
+
+.tour-overlay--centered .tour-card {
+  position: relative;
+  left: auto;
+  right: auto;
+  width: 100%;
+}
+
+.tour-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tour-card-top-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tour-skip-link {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-ink-secondary);
+}
+
+.tour-skip-link:hover {
+  color: var(--color-ink-primary);
+}
+
+.tour-step-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: var(--color-accent-lime);
+  color: var(--color-ink-primary);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.tour-step-counter {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--color-ink-secondary);
+}
+
+.tour-card-title {
+  margin-top: 12px;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--color-ink-primary);
+}
+
+.tour-card-copy {
+  margin-top: 7px;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--color-ink-secondary);
+}
+
+.tour-card-footer {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tour-progress-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tour-progress-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: var(--color-divider);
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.tour-progress-dot.is-done {
+  background-color: var(--color-ink-secondary);
+}
+
+.tour-progress-dot.is-active {
+  width: 18px;
+  background-color: var(--color-ink-primary);
+}
+
+.tour-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tour-ghost-button {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background-color: var(--color-bg-sage);
+  color: var(--color-ink-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tour-next-button {
+  height: 36px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background-color: var(--color-ink-primary);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tour-next-button:active,
+.tour-ghost-button:active {
+  transform: scale(0.96);
+}

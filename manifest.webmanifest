@@ -1,0 +1,17 @@
+{
+  "name": "Verdant",
+  "short_name": "Verdant",
+  "description": "Low-carbon urban mobility and route planning for Lisbon.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f6ef",
+  "theme_color": "#183f32",
+  "icons": [
+    {
+      "src": "/assets/icon-app.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

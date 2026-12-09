@@ -1,0 +1,944 @@
+/* ==========================================================================
+   Verdant: Modal Sheets & Destination Search Controls
+   ========================================================================== */
+
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(24, 63, 50, 0.36);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 600;
+  animation: fade-in 0.18s ease-out;
+}
+
+.modal-sheet {
+  width: 100%;
+  max-height: 82dvh;
+  overflow-y: auto;
+  padding: 24px 22px 22px;
+  border-radius: 26px;
+  background-color: var(--color-bg-canvas);
+  box-shadow: 0 24px 48px rgba(24, 63, 50, 0.24);
+  animation: sheet-pop-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  scrollbar-width: none;
+}
+
+.modal-sheet::-webkit-scrollbar {
+  display: none;
+}
+
+.sheet-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.sheet-title {
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 28px;
+  color: var(--color-ink-primary);
+}
+
+.sheet-subtitle {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--color-ink-secondary);
+}
+
+.sheet-close-button {
+  margin-top: -6px;
+  width: 29px;
+  height: 29px;
+  border-radius: 10px;
+  font-size: 23px;
+  line-height: 1;
+  color: var(--color-ink-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Destination Search Controls */
+
+.route-picker-row {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.origin-select-wrap {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 13px;
+  background-color: var(--color-bg-sage);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.picker-mini-label {
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--color-ink-secondary);
+}
+
+.origin-select-input {
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ink-primary);
+  outline: none;
+  width: 100%;
+}
+
+.swap-route-button {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background-color: var(--color-bg-sage);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-ink-primary);
+  flex-shrink: 0;
+}
+
+.destination-search-input {
+  margin-top: 10px;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1.5px solid transparent;
+  background-color: var(--color-bg-white);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-primary);
+  outline: none;
+}
+
+.destination-search-input:focus {
+  border-color: var(--color-ink-primary);
+}
+
+.destination-options-list {
+  margin-top: 12px;
+  max-height: 215px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  scrollbar-width: none;
+}
+
+.destination-options-list::-webkit-scrollbar {
+  display: none;
+}
+
+.destination-option-card {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background-color: var(--color-bg-sage);
+  border: 1.5px solid transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.destination-option-card.is-selected {
+  background-color: var(--color-bg-white);
+  border-color: var(--color-ink-primary);
+}
+
+.destination-option-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-ink-primary);
+}
+
+.destination-option-meta {
+  font-size: 10px;
+  color: var(--color-ink-secondary);
+}
+
+.destination-option-title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.place-result-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.place-result-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* Dual Searchable From/To Trip Planner & Saved Shortcuts */
+
+.planner-dual-stack {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.planner-dual-fields {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.planner-input-row {
+  padding: 7px 12px;
+  border-radius: 13px;
+  background-color: var(--color-bg-white);
+  border: 1.5px solid transparent;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: border-color 0.15s ease;
+}
+
+.planner-input-row.is-active,
+.planner-input-row:focus-within {
+  border-color: var(--color-ink-primary);
+}
+
+.planner-field-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-ink-primary);
+  outline: none;
+}
+
+.planner-clear-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: var(--color-bg-sage);
+  font-size: 13px;
+  line-height: 1;
+  color: var(--color-ink-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.saved-places-row {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.saved-place-chip-wrap {
+  display: flex;
+  align-items: stretch;
+  border-radius: 13px;
+  background-color: var(--color-bg-white);
+  overflow: hidden;
+  border: 1px solid rgba(24, 63, 50, 0.08);
+}
+
+.saved-place-chip {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 13px;
+  background-color: var(--color-bg-sage);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+
+.saved-place-chip.is-set {
+  border-radius: 0;
+  background-color: transparent;
+}
+
+.saved-place-chip-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-ink-primary);
+}
+
+.saved-place-chip-sub {
+  font-size: 9px;
+  color: var(--color-ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.saved-place-edit-btn {
+  padding: 0 9px;
+  background-color: var(--color-bg-sage);
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--color-ink-primary);
+}
+
+.planner-gps-row {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background-color: var(--color-bg-white);
+  border: 1px solid rgba(41, 122, 255, 0.2);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+
+.planner-gps-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background-color: var(--color-gps-blue);
+  box-shadow: 0 0 0 4px rgba(41, 122, 255, 0.18);
+  flex-shrink: 0;
+}
+
+.planner-gps-title {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ink-primary);
+}
+
+.planner-gps-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  color: var(--color-ink-secondary);
+}
+
+/* Gate Check-in & Shared Sheet Elements */
+
+.gate-station-tabs {
+  margin-top: 14px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.gate-station-pill {
+  padding: 6px 10px;
+  border-radius: 10px;
+  background-color: var(--color-bg-sage);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--color-ink-primary);
+}
+
+.gate-station-pill.is-selected {
+  background-color: var(--color-accent-lime);
+}
+
+.commuter-journey-card {
+  margin-top: 14px;
+  padding: 14px 15px;
+  border-radius: 18px;
+  background-color: var(--color-bg-sage);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.commuter-journey-route {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-ink-primary);
+}
+
+.commuter-journey-meta {
+  font-size: 11px;
+  color: var(--color-ink-secondary);
+}
+
+.sheet-primary-button {
+  margin-top: 14px;
+  height: 46px;
+  border-radius: 15px;
+  font-size: 13px;
+}
+
+.sheet-secondary-button {
+  margin-top: 10px;
+  height: 39px;
+  border-radius: 13px;
+  font-size: 12px;
+}
+
+.sheet-footnote {
+  margin-top: 16px;
+  font-size: 10px;
+  color: var(--color-ink-secondary);
+}
+
+.sheet-body-copy {
+  margin-top: 14px;
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--color-ink-secondary);
+}
+
+.sheet-body-copy--spaced {
+  margin-top: 22px;
+  margin-bottom: 18px;
+}
+
+.email-field-label {
+  display: block;
+  margin-top: 20px;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--color-ink-secondary);
+}
+
+.email-field-input {
+  margin-top: 8px;
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1.5px solid transparent;
+  background-color: var(--color-bg-white);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-primary);
+  outline: none;
+}
+
+.email-field-input:focus {
+  border-color: var(--color-ink-primary);
+}
+
+.sheet-helper-copy {
+  margin-top: 14px;
+  font-size: 10px;
+  line-height: 13px;
+  color: var(--color-ink-secondary);
+}
+
+.email-preview-card {
+  margin-top: 22px;
+  padding: 16px;
+  border-radius: 18px;
+  background-color: var(--color-bg-sage);
+}
+
+.email-preview-heading {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-ink-primary);
+}
+
+.email-preview-text {
+  margin-top: 10px;
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--color-ink-secondary);
+}
+
+.redemption-claimed-card {
+  margin-top: 20px;
+  margin-bottom: 24px;
+  padding: 18px 16px;
+  border-radius: 19px;
+  background-color: var(--color-accent-lime);
+}
+
+.redemption-claimed-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--color-ink-primary);
+}
+
+.redemption-claimed-code {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-ink-primary);
+}
+
+.redemption-claimed-caption {
+  margin-top: 8px;
+  font-size: 10px;
+  color: var(--color-ink-primary);
+}
+
+.trip-detail-stats-grid {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.trip-detail-stat-box {
+  padding: 12px 13px;
+  border-radius: 16px;
+  background-color: var(--color-bg-white);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.trip-detail-stat-value {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-ink-primary);
+}
+
+.trip-detail-stat-label {
+  font-size: 10px;
+  color: var(--color-ink-secondary);
+}
+
+.trip-detail-feedback-block {
+  margin-top: 16px;
+}
+
+.trip-detail-feedback-row {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.trip-detail-feedback-pill {
+  height: 36px;
+  border-radius: 12px;
+  background-color: var(--color-bg-sage);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-ink-primary);
+}
+
+.trip-detail-feedback-pill.is-selected {
+  background-color: var(--color-accent-lime);
+}
+
+.sheet-search-status {
+  font-size: 10px;
+  color: var(--color-ink-secondary);
+  margin-bottom: 4px;
+}
+
+.station-select-stack {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.voucher-pass-card {
+  margin-top: 18px;
+  padding: 20px 16px;
+  border-radius: 20px;
+  background-color: var(--color-accent-lime);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.voucher-pass-card--used {
+  background-color: var(--color-bg-sage);
+  opacity: 0.8;
+}
+
+.voucher-qr-frame {
+  padding: 10px;
+  border-radius: 14px;
+  background-color: #ffffff;
+  box-shadow: 0 4px 12px rgba(24, 63, 50, 0.1);
+}
+
+.voucher-pass-code {
+  margin-top: 14px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--color-ink-primary);
+}
+
+.voucher-pass-status {
+  margin-top: 4px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--color-ink-primary);
+}
+
+/* Passwordless Verification & Device Account Sheet */
+
+.verification-code-input {
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  padding-left: 20px;
+}
+
+.magic-link-box {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background-color: var(--color-bg-white);
+  border: 1.5px solid var(--color-bg-sage);
+  text-align: center;
+}
+
+.magic-link-code-display {
+  margin-top: 6px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: var(--color-ink-primary);
+}
+
+.magic-link-caption {
+  margin-top: 6px;
+  font-size: 10px;
+  color: var(--color-ink-secondary);
+}
+
+.magic-link-anchor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  background-color: var(--color-accent-lime);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-ink-primary);
+  text-decoration: none;
+}
+
+.device-status-grid {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background-color: var(--color-bg-white);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.device-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11px;
+}
+
+.device-status-label {
+  color: var(--color-ink-secondary);
+}
+
+.device-status-value {
+  font-weight: 600;
+  color: var(--color-ink-primary);
+  text-align: right;
+}
+
+.danger-action-button {
+  color: #8f2d24;
+  background-color: #f6e4e1;
+}
+
+/* Handle Input, Live Lookup & Challenge Detail Sheet */
+
+.handle-input-wrap {
+  margin-top: 8px;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1.5px solid transparent;
+  background-color: var(--color-bg-white);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.handle-input-wrap:focus-within {
+  border-color: var(--color-ink-primary);
+}
+
+.handle-input-wrap--flex {
+  margin-top: 0;
+  flex: 1;
+}
+
+.handle-input-prefix {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ink-secondary);
+}
+
+.handle-input-field {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-primary);
+  outline: none;
+}
+
+.handle-availability-status {
+  margin-top: 6px;
+  font-size: 10px;
+  color: var(--color-ink-secondary);
+}
+
+.handle-availability-status.is-available {
+  color: #1f6b47;
+  font-weight: 600;
+}
+
+.handle-availability-status.is-error {
+  color: #9e2f24;
+  font-weight: 600;
+}
+
+.handle-search-row {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.handle-search-button {
+  height: 46px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background-color: var(--color-ink-primary);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.friend-lookup-container {
+  margin-top: 14px;
+}
+
+.friend-lookup-hint {
+  padding: 13px 14px;
+  border-radius: 15px;
+  background-color: var(--color-bg-sage);
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--color-ink-secondary);
+}
+
+.friend-lookup-empty {
+  padding: 14px;
+  border-radius: 16px;
+  background-color: var(--color-bg-white);
+  text-align: center;
+}
+
+.friend-lookup-empty-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink-primary);
+}
+
+.friend-lookup-empty-meta {
+  margin-top: 5px;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--color-ink-secondary);
+}
+
+.friend-lookup-card {
+  padding: 14px 15px;
+  border-radius: 18px;
+  background-color: var(--color-bg-white);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.friend-lookup-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-ink-primary);
+}
+
+.friend-lookup-meta {
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--color-ink-secondary);
+}
+
+.lookup-action-button {
+  height: 40px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+
+.lookup-status-pill {
+  align-self: flex-start;
+  padding: 5px 10px;
+  border-radius: 9px;
+  background-color: var(--color-bg-sage);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--color-ink-primary);
+}
+
+.lookup-status-pill--accepted {
+  background-color: var(--color-accent-lime);
+}
+
+.lookup-pending-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.share-own-handle-bar {
+  margin-top: 16px;
+  padding: 11px 14px;
+  border-radius: 15px;
+  background-color: var(--color-bg-sage);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.share-own-handle-value {
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ink-primary);
+}
+
+.privacy-toggle-pill {
+  min-width: 44px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background-color: var(--color-bg-sage);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--color-ink-secondary);
+}
+
+.privacy-toggle-pill.is-on {
+  background-color: var(--color-accent-lime);
+  color: var(--color-ink-primary);
+}
+
+.challenge-detail-progress-card {
+  margin-top: 14px;
+  padding: 14px 15px;
+  border-radius: 18px;
+  background-color: var(--color-bg-white);
+}
+
+.challenge-detail-progress-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.challenge-detail-progress-label {
+  font-size: 11px;
+  color: var(--color-ink-secondary);
+}
+
+.challenge-detail-progress-count {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-ink-primary);
+}
+
+.challenge-detail-progress-note {
+  margin-top: 10px;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--color-ink-secondary);
+}
+
+.challenge-friends-block {
+  margin-top: 14px;
+}
+
+.challenge-friends-list {
+  list-style: none;
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.challenge-friend-pill {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background-color: var(--color-bg-white);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--color-ink-primary);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheet-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
